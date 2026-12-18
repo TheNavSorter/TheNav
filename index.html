@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Life</title>
+<meta name="claude:search" content="A personal daily-life tracker styled like a stats-and-social-links video game. You tick off everyday tasks to raise five stats (Knowledge, Charm, Guts, Proficiency, Kindness) and log reaching out to friends to rank up bonds. Bold red, black and white angular look. Similar in spirit to habit-tracking RPG apps.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Life">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<style>
+:root{--bg:#fff;--ink:#111;--mut:#666;--red:#e4002b;--panel:#f1f1f1;--bar:#111;--barfg:#fff;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--ink:#f5f5f5;--mut:#a3a3a3;--red:#ff2d4d;--panel:#222;--bar:#000;--barfg:#fff}}
+:root[data-theme="dark"]{--bg:#121212;--ink:#f5f5f5;--mut:#a3a3a3;--red:#ff2d4d;--panel:#222;--bar:#000;--barfg:#fff}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+.disp{font-family:Anton,Impact,"Arial Narrow Bold",sans-serif;font-weight:400;letter-spacing:.02em}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.hero{padding:20px 0 4px}
+h1{margin:0;font-size:54px;line-height:1;transform:skewX(-8deg);display:inline-block;background:var(--red);color:#fff;padding:4px 14px}
+.sub{margin:10px 0 0;color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.ghost{background:none;border:2px solid var(--ink);color:var(--ink);font:inherit;font-weight:600;padding:6px 14px;border-radius:0;transform:skewX(-8deg);cursor:pointer}
+h2{font-size:26px;margin:22px 0 10px}
+.row{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:14px;background:var(--panel);border:0;border-left:8px solid var(--red);color:inherit;font:inherit;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+button.row{cursor:pointer}
+.row.done{opacity:.55}.row.done .nm{text-decoration:line-through}
+.box{flex:none;width:28px;height:28px;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font-weight:700}
+.done .box{background:var(--red);border-color:var(--red)}
+.grow{flex:1;min-width:0}.nm{font-weight:600}.tag{font-size:13px;color:var(--mut)}
+.xp{font-size:22px;color:var(--red)}
+.x{flex:none;background:var(--ink);color:var(--bg);border:0;width:32px;height:32px;font-weight:700;cursor:pointer}
+.bar{height:12px;background:var(--bg);border:2px solid var(--ink);margin-top:8px;overflow:hidden}
+.fill{height:100%;background:var(--red)}
+.lv{font-size:30px;color:var(--red);line-height:1}
+.pips{display:flex;gap:4px;margin-top:8px}.pip{flex:1;height:10px;background:var(--bg);border:2px solid var(--ink)}.pip.on{background:var(--red);border-color:var(--red)}
+.go{flex:none;background:var(--red);color:#fff;border:0;font:inherit;font-weight:700;padding:10px 14px;cursor:pointer}
+.go:disabled{background:var(--mut);cursor:default}
+form{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--ink);padding:10px;border-radius:0;min-width:0}
+input{flex:1 1 140px}
+.empty{padding:18px;border:2px dashed var(--mut);color:var(--mut)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bar);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;border:0;color:var(--barfg);font-size:20px;padding:10px 4px;cursor:pointer;opacity:.75}
+nav button[aria-current="true"]{background:var(--red);opacity:1;transform:skewX(-8deg)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<script>
+const KEY='daily-life-v1';
+const STATS=[['knowledge','Knowledge'],['charm','Charm'],['guts','Guts'],['proficiency','Proficiency'],['kindness','Kindness']];
+const label=k=>STATS.find(s=>s[0]===k)[1];
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dstr(new Date());
+const uid=()=>Math.random().toString(36).slice(2,9);
+const DEF={xp:{knowledge:0,charm:0,guts:0,proficiency:0,kindness:0},
+ tasks:[{id:'t1',name:'Study for 30 minutes',stat:'knowledge',xp:5},{id:'t2',name:'Shower and get ready',stat:'charm',xp:5},{id:'t3',name:'Go for a walk',stat:'guts',xp:5},{id:'t4',name:'Tidy one thing',stat:'proficiency',xp:5}],
+ doneDate:today(),done:[],conf:[]};
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.xp)S=JSON.parse(JSON.stringify(DEF));
+if(S.doneDate!==today()){S.doneDate=today();S.done=[]}
+let tab='today',edit=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const lvl=x=>1+Math.floor(Math.sqrt(x/8));
+const base=l=>8*(l-1)*(l-1),next=l=>8*l*l;
+function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==='text')e.textContent=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v)}kids.flat().forEach(c=>e.append(c));return e}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
+function toggleTask(t){
+ const i=S.done.indexOf(t.id),b=lvl(S.xp[t.stat]);
+ if(i<0){S.done.push(t.id);S.xp[t.stat]+=t.xp;const a=lvl(S.xp[t.stat]);toast(a>b?label(t.stat)+' reached Lv '+a+'!':'+'+t.xp+' '+label(t.stat))}
+ else{S.done.splice(i,1);S.xp[t.stat]=Math.max(0,S.xp[t.stat]-t.xp)}
+ save();render()}
+function reach(c){
+ if(c.last===today())return;
+ const before=Math.min(10,1+Math.floor(c.pts/3));c.pts++;c.last=today();S.xp.kindness+=3;
+ const after=Math.min(10,1+Math.floor(c.pts/3));
+ toast(after>before?c.name+' bond: Rank '+after+'!':'+1 bond with '+c.name);save();render()}
+function daysAgo(s){if(!s)return'Not yet contacted';if(s===today())return'Reached out today';
+ const n=Math.round((new Date(today())-new Date(s))/864e5);return n===1?'Last contact: yesterday':'Last contact: '+n+' days ago'}
+function hero(title,sub,showEdit){
+ return h('div',{class:'hero'},h('div',{class:'top'},h('h1',{class:'disp',text:title}),showEdit?h('button',{class:'ghost',text:edit?'Done':'Edit',onclick:()=>{edit=!edit;render()}}):''),h('p',{class:'sub',text:sub}))}
+function viewToday(){
+ const d=S.done.filter(id=>S.tasks.some(t=>t.id===id)).length;
+ const ds=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ const out=[hero('Daily Life',ds+' · '+d+' of '+S.tasks.length+' done',true)];
+ if(!S.tasks.length)out.push(h('div',{class:'empty',text:'No tasks yet. Tap Edit to add your first one.'}));
+ out.push(h('h2',{class:'disp',text:'Today’s plan'}));
+ S.tasks.forEach(t=>{
+  const done=S.done.includes(t.id);
+  const inner=[h('span',{class:'box','aria-hidden':'true',text:done?'✓':''}),
+   h('span',{class:'grow'},h('div',{class:'nm',text:t.name}),h('div',{class:'tag',text:label(t.stat)})),
+   h('span',{class:'xp disp',text:'+'+t.xp})];
+  if(edit){out.push(h('div',{class:'row'},h('span',{class:'grow'},h('div',{class:'nm',text:t.name}),h('div',{class:'tag',text:label(t.stat)+' · +'+t.xp})),
+   h('button',{class:'x','aria-label':'Delete '+t.name,text:'✕',onclick:()=>{S.tasks=S.tasks.filter(x=>x.id!==t.id);save();render()}})))}
+  else out.push(h('button',{class:'row'+(done?' done':''),'aria-pressed':String(done),onclick:()=>toggleTask(t)},inner))});
+ if(edit){
+  const name=h('input',{placeholder:'New task, e.g. Read a chapter','aria-label':'Task name',maxlength:'60'});
+  const sel=h('select',{'aria-label':'Stat'},STATS.map(s=>h('option',{value:s[0],text:s[1]})));
+  out.push(h('form',{onsubmit:e=>{e.preventDefault();const n=name.value.trim();if(!n)return;S.tasks.push({id:uid(),name:n,stat:sel.value,xp:5});save();render()}},name,sel,h('button',{class:'go',type:'submit',text:'Add task'})))}
+ return out}
+function viewStats(){
+ const out=[hero('Stats','Every task you finish raises one of these.',false),h('h2',{class:'disp',text:'Your stats'})];
+ STATS.forEach(([k,n])=>{
+  const x=S.xp[k],l=lvl(x),pct=Math.round((x-base(l))/(next(l)-base(l))*100);
+  out.push(h('div',{class:'row'},h('span',{class:'grow'},h('div',{class:'nm',text:n}),h('div',{class:'tag',text:(next(l)-x)+' XP to Lv '+(l+1)}),h('div',{class:'bar'},h('div',{class:'fill',style:'width:'+pct+'%'}))),h('span',{class:'lv disp',text:'Lv '+l})))});
+ return out}
+function viewConf(){
+ const out=[hero('Confidants','Reach out to someone to rank up your bond.',true)];
+ if(!S.conf.length)out.push(h('div',{class:'empty',text:'No confidants yet. Add a friend below, then tap Reached out whenever you message or see them.'}));
+ S.conf.forEach(c=>{
+  const r=Math.min(10,1+Math.floor(c.pts/3));
+  const pips=h('div',{class:'pips'},Array.from({length:10},(_,i)=>h('div',{class:'pip'+(i<r?' on':'')})));
+  const act=edit?h('button',{class:'x','aria-label':'Remove '+c.name,text:'✕',onclick:()=>{S.conf=S.conf.filter(x=>x.id!==c.id);save();render()}})
+   :h('button',{class:'go',text:c.last===today()?'Done':'Reached out',onclick:()=>reach(c)});
+  if(c.last===today()&&!edit)act.disabled=true;
+  out.push(h('div',{class:'row'},h('span',{class:'grow'},h('div',{class:'nm',text:c.name+' · Rank '+r}),h('div',{class:'tag',text:daysAgo(c.last)}),pips),act))});
+ const name=h('input',{placeholder:'Friend’s name','aria-label':'Confidant name',maxlength:'40'});
+ out.push(h('form',{onsubmit:e=>{e.preventDefault();const n=name.value.trim();if(!n)return;S.conf.push({id:uid(),name:n,pts:0,last:null});save();render()}},name,h('button',{class:'go',type:'submit',text:'Add confidant'})));
+ return out}
+function render(){
+ const app=document.getElementById('app');app.replaceChildren(...(tab==='today'?viewToday():tab==='stats'?viewStats():viewConf()));
+ const nav=document.getElementById('nav');nav.replaceChildren(...[['today','Today'],['stats','Stats'],['conf','Confidants']].map(([k,n])=>
+  h('button',{class:'disp','aria-current':String(tab===k),text:n,onclick:()=>{tab=k;edit=false;render();window.scrollTo(0,0)}})))}
+render();
+</script>
+</body>
+</html>
