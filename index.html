@@ -108,6 +108,7 @@ let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.xp)S={xp:{knowledge:0,charm:0,guts:0,proficiency:0,kindness:0},conf:[]};
 if(!S.conf)S.conf=[];
+if(!S.gift1){S.xp.charm+=5;S.gift1=1}
 if(!S.pool)S.pool=defPool();
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -142,11 +143,12 @@ function toggleTask(t){
  save();render()}
 function reach(c){
  if(c.last===today())return;
- const before=Math.min(10,1+Math.floor(c.pts/3)),kb=lvl(S.xp.kindness);c.pts++;c.last=today();S.xp.kindness+=3;
+ const before=Math.min(10,1+Math.floor(c.pts/3)),kb=lvl(S.xp.kindness);c.prev={last:c.last};c.pts++;c.last=today();S.xp.kindness+=3;
  const after=Math.min(10,1+Math.floor(c.pts/3)),ka=lvl(S.xp.kindness);
  const sub=ka>kb?'Kindness Lv '+ka+'!':'Kindness +3 XP';
  if(after>before)fx(c.name.toUpperCase()+' · RANK '+after,'Bond deepened · '+sub,true);else fx('BOND +1',c.name+' · '+sub,false);
  noteFor=c.id;save();render()}
+function undo(c){if(c.last!==today())return;c.pts=Math.max(0,c.pts-1);c.last=c.prev?c.prev.last:null;S.xp.kindness=Math.max(0,S.xp.kindness-3);c.prev=null;if(noteFor===c.id)noteFor=null;toast('Undone');save();render()}
 function daysAgo(s){if(!s)return'Not yet contacted';if(s===today())return'Reached out today';
  const n=Math.round((new Date(today())-new Date(s))/864e5);return n===1?'Last contact: yesterday':'Last contact: '+n+' days ago'}
 function hero(t,sub,showEdit){
@@ -212,8 +214,7 @@ function viewConf(){
    const inp=h('input',{type:'text',placeholder:'What did you talk about? (optional)',maxlength:'80','aria-label':'Topic'});
    info.push(h('form',{onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(v)addNote(c,v);noteFor=null;save();render()}},inp,h('button',{class:'go',type:'submit',text:'Save'}),h('button',{class:'ghost',type:'button',text:'Skip',onclick:()=>{noteFor=null;render()}})))}
   const act=edit?h('button',{class:'x','aria-label':'Remove '+c.name,text:'✕',onclick:()=>{S.conf=S.conf.filter(x=>x.id!==c.id);save();render()}})
-   :h('button',{class:'go',text:c.last===today()?'Done':'Reached out',onclick:()=>reach(c)});
-  if(c.last===today()&&!edit)act.disabled=true;
+   :(c.last===today()?h('button',{class:'ghost',text:'Undo',onclick:()=>undo(c)}):h('button',{class:'go',text:'Reached out',onclick:()=>reach(c)}));
   const acts=h('div',{style:'display:flex;flex-direction:column;gap:8px;align-items:stretch'},act);
   if(!edit)acts.append(h('button',{class:'ghost',text:'Notes',onclick:()=>{openId=c.id;noteFor=null;render();window.scrollTo(0,0)}}));
   out.push(h('div',{class:'row'},h('span',{class:'grow'},info),acts))});
